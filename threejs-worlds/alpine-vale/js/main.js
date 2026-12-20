@@ -11,8 +11,10 @@ import { createGodRays } from './godrays.js';
 import { createParticles } from './particles.js';
 import { createAudio } from './audio.js';
 import { makeGroundTexture } from './textures.js';
+import { createRiver } from './hydrology.js';
 import {
-  TERRAIN_SIZE, LAKE, LAKE_LEVEL, FALLS, WATER_RECT, SNOW_LINE, terrainHeight, terrainNormal, inWaterRect,
+  TERRAIN_SIZE, LAKE, LAKE_LEVEL, FALLS, WATER_RECT, SNOW_LINE, OUTFLOW,
+  terrainHeight, terrainNormal, inWaterRect, upperStreamX, outflowStreamX, outflowBed,
 } from './terrain.js';
 import { clamp, lerp, smoothstep, fbm2, noise2 } from './util.js';
 
@@ -156,8 +158,32 @@ function buildTerrain() {
 const terrain = buildTerrain();
 const sky = createSky(scene, renderer);
 const sim = createWaterSim(renderer, 'medium');
+
+// ---------------------------------------------------------------------------
+// Hydrology: one discharge threads the whole valley — mountain brook → plateau
+// stream → spillway lip → waterfall → plunge pool → tarn → lip notch → outflow
+// river. Both rivers are 1D Saint-Venant chains whose cross-sections are
+// measured from the terrain: the upper one starts high on the north slope,
+// tumbles down the gully, slows on the plateau and pours over the sill.
+// ---------------------------------------------------------------------------
+const upperRiver = createRiver({
+  zStart: -77, zEnd: FALLS.lipZ - 0.05, nodes: 64, cx: upperStreamX,
+  bedAt: (x, z) => terrainHeight(x, z), manning: 0.05, warm: 60, label: 'upper stream',
+});
+const outflowRiver = createRiver({
+  zStart: OUTFLOW.mouthZ - 0.9, zEnd: OUTFLOW.endZ, nodes: 86, cx: outflowStreamX,
+  bedAt: outflowBed, manning: 0.05, warm: 110, label: 'outflow river',
+});
+
+// Spin both rivers up to steady flow right away so the waterfall is built at
+// the real stream surface height and the first visible frame is already flowing.
+upperRiver.setInflow(0.55);
+outflowRiver.setInflow(0.55);
+upperRiver.advance(0);
+outflowRiver.advance(0);
+
 const water = createWater(scene, renderer, sim);
-const waterfall = createWaterfall(scene);
+const waterfall = createWaterfall(scene, { upper: upperRiver, outflow: outflowRiver });
 const particles = createParticles(scene, waterfall);
 const scenery = createScenery(scene, 'medium');
 const post = createGodRays(renderer);
@@ -166,6 +192,47 @@ const audio = createAudio();
 // The waterfall drives the plunge pool in the simulation.
 sim.setFalls(FALLS.x, -27.2, 3.4, 3.2);
 sim.setFallsDir(0, 1);
+
+// Outlet control: a broad-crested weir over the rock lip. The head is the
+// simulated lake surface at the mouth, so waves from the falls or a dropped
+// stone briefly change the discharge, which the river then routes downstream.
+const OUTLET = {
+  crest: OUTFLOW.crest,
+  width: 2.6, // notch width (m)
+  cw: 0.55, // broad-crested weir coefficient
+  radius: 3.0, // drain zone in the simulation (m)
+  q: 0.55, // smoothed discharge (m³/s)
+  x: outflowStreamX(OUTFLOW.mouthZ + 0.5),
+  z: OUTFLOW.mouthZ + 0.5,
+  probes: [-0.8, 0, 0.8].map((o) => ({ x: outflowStreamX(OUTFLOW.mouthZ + 0.5) + o, z: OUTFLOW.mouthZ + 0.5 })),
+};
+outflowRiver.setInflow(OUTLET.q);
+upperRiver.setInflow(OUTLET.q);
+sim.setOutlet(OUTLET.x, OUTLET.z, OUTLET.radius, 0.14);
+let outletClock = 0;
+
+function updateHydrology(dt) {
+  outletClock += dt;
+  if (outletClock >= 0.1) {
+    // Sample the lake surface over the notch and apply the weir equation.
+    const hs = sim.sampleHeights(OUTLET.probes);
+    let mean = 0;
+    for (let i = 0; i < hs.length; i++) mean += hs[i];
+    mean /= hs.length;
+    const head = Math.max(0, LAKE_LEVEL + mean - OUTLET.crest);
+    let q = head > 0.02 ? OUTLET.cw * OUTLET.width * Math.sqrt(9.81) * Math.pow((2 / 3) * head, 1.5) : 0;
+    q = clamp(q, 0.05, 1.5);
+    OUTLET.q += (q - OUTLET.q) * clamp(outletClock / 1.4, 0, 1);
+    outletClock = 0;
+    outflowRiver.setInflow(OUTLET.q);
+    upperRiver.setInflow(OUTLET.q);
+    // Drain rate matched to the discharge leaving the lip (1/s).
+    const area = Math.PI * OUTLET.radius * OUTLET.radius * 0.32;
+    sim.setOutlet(OUTLET.x, OUTLET.z, OUTLET.radius, clamp(OUTLET.q / area, 0.02, 0.6));
+  }
+  outflowRiver.advance(dt);
+  upperRiver.advance(dt);
+}
 
 // ---------------------------------------------------------------------------
 // Wind: wandering direction, layered turbulence and travelling gust fronts
@@ -643,6 +710,7 @@ function frame() {
   // --- water simulation (fixed-step shallow water) → surface → floaters ---
   sim.setWind(windState.dirX, windState.dirZ, windState.wind);
   sim.setTime(elapsed);
+  updateHydrology(dt);
   sim.update(dt);
   waterfall.update(dt, elapsed, st, camera);
   water.update(dt, elapsed, windState, st, camera, onWake);
@@ -714,6 +782,10 @@ window.alpine = {
   audio,
   wind: windState,
   terrain,
+  upperRiver,
+  outflowRiver,
+  outlet: OUTLET,
+  updateHydrology,
   dropStone,
   dropStoneSomewhere,
   crackIce,

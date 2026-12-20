@@ -11,6 +11,11 @@ export const WATER_RECT = { x0: -42, x1: 42, z0: -46, z1: 36 };
 export const FALLS = { x: 3, lipZ: -31.5, poolZ: -26.6, width: 4.6 };
 export const SNOW_LINE = 27; // metres above sea level where snow starts
 
+// The tarn's outlet: a rock lip at the southern shore that the river spills
+// over. `crest` is the lip height relative to the lake surface, the notch is
+// the gap in the simulated sill the lake drains through.
+export const OUTFLOW = { mouthZ: 21.2, endZ: 118, crest: -0.42, sill: 0.6, notchHalf: 2.4 };
+
 /** Centreline of the upper stream on the plateau (z from the lip going north). */
 export function upperStreamX(z) {
   const d = Math.max(0, FALLS.lipZ - z);
@@ -82,6 +87,19 @@ export function terrainHeight(x, z) {
     h -= draw * 0.07 * d;
   }
 
+  // ---- waterfall spillway --------------------------------------------------
+  // A level rock sill across the falls width right at the lip: the stream runs
+  // out over it and pours down the cliff face. Low walls rise on either side so
+  // the water is funnelled through the notch and the crest is clean and level.
+  if (z > FALLS.lipZ - 4.0 && z < FALLS.lipZ) {
+    const dc = Math.abs(x - FALLS.x);
+    const k = smoothstep(FALLS.lipZ - 4.0, FALLS.lipZ - 1.6, z); // 0 upstream → 1 at the crest
+    const SILL = 11.95;
+    const across = smoothstep(2.15, 2.75, dc); // 0 across the notch → 1 outside
+    const bank = Math.max(SILL + 0.85, Math.min(h, SILL + 1.7));
+    h = lerp(h, lerp(SILL, bank, across), k);
+  }
+
   // ---- mountain ring (ridged noise), with a gap for the outflow valley ----
   const r = Math.hypot(dx, dz - 2);
   if (r > 42) {
@@ -95,6 +113,40 @@ export function terrainHeight(x, z) {
     h += peakH * (1 - 0.84 * southOpen);
   }
   return h;
+}
+
+/**
+ * Bed of the outflow channel: the carved terrain, held up near the lake by a
+ * rock lip at the outlet so water spills over a ledge and then drops into the
+ * gorge. Used by the 1D river solver and by the lake simulation's notch.
+ */
+export function outflowLip(z) {
+  if (z <= OUTFLOW.mouthZ + 1.2) return OUTFLOW.crest;
+  return lerp(OUTFLOW.crest, -7.5, Math.pow(smoothstep(OUTFLOW.mouthZ + 1.2, 27.0, z), 1.1));
+}
+
+export function outflowBed(x, z) {
+  const h = terrainHeight(x, z);
+  // the lip only shapes the first few metres; beyond that it is pure terrain
+  return z > OUTFLOW.mouthZ - 0.9 && z < 27.5 ? Math.max(h, outflowLip(z)) : h;
+}
+
+/**
+ * Bed the lake simulation sees at the outlet: the rock lip with an open notch
+ * for the river, closed off by a dry sill just downstream so the flat lake
+ * sheet ends there and the river ribbon takes over.
+ */
+export function outletSimBed(x, z) {
+  const h = terrainHeight(x, z);
+  if (z <= OUTFLOW.mouthZ - 0.2) return h;
+  const dc = Math.abs(x - outflowStreamX(z));
+  const open =
+    (1 - smoothstep(OUTFLOW.notchHalf - 0.6, OUTFLOW.notchHalf + 0.4, dc)) *
+    smoothstep(21.0, 21.6, z) *
+    (1 - smoothstep(22.2, 22.9, z));
+  const wet = Math.max(h, OUTFLOW.crest);
+  const dry = Math.max(h, OUTFLOW.sill);
+  return lerp(dry, wet, open);
 }
 
 /** Ground slope magnitude (rise / run). */
