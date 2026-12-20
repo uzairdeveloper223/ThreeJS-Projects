@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Alpine Vale — snow-lit peaks and a living tarn in Three.js</title>
+    <meta
+      name="description"
+      content="Alpine Vale is an interactive procedural mountain lake: a real-time shallow-water simulation, a waterfall and streams, buoyant driftwood and ice floes, drifting clouds and a fully synthesised alpine soundscape. Built with Three.js and Web Audio."
+    />
+    <meta name="theme-color" content="#0a1622" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d2033'/%3E%3Cpath d='M32 8 12 46h14l6-9 6 9h14z' fill='%2389b8d8'/%3E%3Cpath d='M32 8 25 21l5 6 4-5 5 6 4-5z' fill='%23f2f8fd'/%3E%3Cpath d='M10 50q11 6 22 0t22 0v6H10z' fill='%2334a39a'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "../vendor/three/three.module.js",
+          "three/addons/": "../vendor/three/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Interactive 3D alpine lake with a waterfall"></canvas>
+
+    <header class="brand">
+      <a class="back" href="../">← All worlds</a>
+      <h1>Alpine Vale</h1>
+      <p>Snow-lit peaks · live water physics · Three.js + Web Audio</p>
+    </header>
+
+    <div class="hud">
+      <div class="stats" id="stats" aria-label="Performance readout">
+        <span><b id="fps">–</b> fps</span>
+        <span><b id="calls">–</b> calls</span>
+        <span class="opt"><b id="tris">–</b> tris</span>
+      </div>
+      <button id="sound" class="btn sound" type="button" aria-pressed="false" title="Toggle sound (M)">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path
+            d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a3.5 3.5 0 0 0-2-3.15v6.3a3.5 3.5 0 0 0 2-3.15zm-2-7.6v2.1a6 6 0 0 1 0 11v2.1a8 8 0 0 0 0-15.2z"
+            fill="currentColor"
+          />
+        </svg>
+        <span>Sound <span id="sound-label">off</span></span>
+      </button>
+    </div>
+
+    <aside id="panel" class="panel" aria-label="Alpine Vale controls">
+      <header class="panel-head">
+        <span class="panel-title">The tarn</span>
+        <button id="panel-toggle" class="icon-btn" type="button" aria-expanded="true" aria-controls="panel-body" title="Collapse controls">
+          –
+        </button>
+      </header>
+
+      <div id="panel-body" class="panel-body">
+        <div class="control">
+          <label class="row" for="time">
+            <span>Time of day</span>
+            <span class="value" id="time-label">Morning</span>
+          </label>
+          <input id="time" type="range" min="0" max="1" step="0.002" value="0.2" />
+          <div class="scale" aria-hidden="true"><span>Dawn</span><span>Noon</span><span>Night</span></div>
+        </div>
+
+        <div class="control">
+          <div class="row">
+            <span>Water</span>
+            <span class="value" id="sim-label">160² grid</span>
+          </div>
+          <div class="btn-row">
+            <button id="stone" class="btn" type="button" title="Drop a stone in the tarn (D)">Drop a stone <kbd>D</kbd></button>
+            <button id="crack" class="btn" type="button" title="Send a crack through the ice (C)">Crack the ice <kbd>C</kbd></button>
+          </div>
+        </div>
+
+        <div class="control">
+          <div class="row">
+            <span>Wind</span>
+            <span class="value" id="wind-label">Light breeze</span>
+          </div>
+          <button id="gust" class="btn wide" type="button">Send a gust <kbd>G</kbd></button>
+        </div>
+
+        <div class="control">
+          <div class="row">
+            <span>Quality</span>
+            <span class="value" id="quality-label">Auto · medium</span>
+          </div>
+          <div class="seg four" id="quality" role="group" aria-label="Quality preset">
+            <button type="button" data-quality="low" aria-pressed="false">Low</button>
+            <button type="button" data-quality="medium" aria-pressed="false">Medium</button>
+            <button type="button" data-quality="high" aria-pressed="false">High</button>
+            <button type="button" data-quality="auto" class="on" aria-pressed="true">Auto</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <p id="hint" class="hint">
+      Drag to orbit · Scroll to zoom · Click the lake to drop a stone
+      <span class="hint-keys">· <kbd>D</kbd> stone · <kbd>C</kbd> ice crack · <kbd>G</kbd> gust · <kbd>M</kbd> sound · <kbd>1</kbd>–<kbd>3</kbd> quality</span>
+    </p>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <div id="loading" class="loading">
+      <div class="loader">
+        <span class="drop" aria-hidden="true"></span>
+        <span>Filling the tarn…</span>
+      </div>
+    </div>
+
+    <noscript>
+      <div class="noscript">Alpine Vale needs JavaScript and WebGL to run. Please enable JavaScript and reload.</div>
+    </noscript>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
