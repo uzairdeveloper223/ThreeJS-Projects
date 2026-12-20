@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Elderwood — a living glade in Three.js</title>
+    <meta
+      name="description"
+      content="Elderwood is an interactive procedural forest: golden-hour sun shafts, wind-swept pines, fireflies at dusk and a glade you can plant saplings in. Built with Three.js and Web Audio."
+    />
+    <meta name="theme-color" content="#0c1712" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314201a'/%3E%3Cpath d='M32 8 16 30h9L12 46h40L39 30h9z' fill='%236fbf6a'/%3E%3Crect x='29' y='44' width='6' height='12' rx='2' fill='%23b98a55'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "../vendor/three/three.module.js",
+          "three/addons/": "../vendor/three/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Interactive 3D forest clearing"></canvas>
+
+    <header class="brand">
+      <a class="back" href="../">← All worlds</a>
+      <h1>Elderwood</h1>
+      <p>A living glade · Three.js + Web Audio</p>
+    </header>
+
+    <div class="hud">
+      <div class="stats" id="stats" aria-label="Performance readout">
+        <span><b id="fps">–</b> fps</span>
+        <span><b id="calls">–</b> calls</span>
+        <span class="opt"><b id="tris">–</b> tris</span>
+      </div>
+      <button id="sound" class="btn sound" type="button" aria-pressed="false" title="Toggle sound (M)">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path
+            d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a3.5 3.5 0 0 0-2-3.15v6.3a3.5 3.5 0 0 0 2-3.15zm-2-7.6v2.1a6 6 0 0 1 0 11v2.1a8 8 0 0 0 0-15.2z"
+            fill="currentColor"
+          />
+        </svg>
+        <span>Sound <span id="sound-label">off</span></span>
+      </button>
+    </div>
+
+    <aside id="panel" class="panel" aria-label="Glade controls">
+      <header class="panel-head">
+        <span class="panel-title">The glade</span>
+        <button id="panel-toggle" class="icon-btn" type="button" aria-expanded="true" aria-controls="panel-body" title="Collapse controls">
+          –
+        </button>
+      </header>
+
+      <div id="panel-body" class="panel-body">
+        <div class="control">
+          <div class="row">
+            <span>Mode</span>
+            <span class="value" id="mode-label">Explore freely</span>
+          </div>
+          <div class="seg" id="modes" role="group" aria-label="Camera mode">
+            <button type="button" data-mode="orbit" class="on" aria-pressed="true">Orbit view</button>
+            <button type="button" data-mode="walk" aria-pressed="false">Walk in first person</button>
+          </div>
+        </div>
+
+        <div class="control">
+          <label class="row" for="time">
+            <span>Time of day</span>
+            <span class="value" id="time-label">Golden hour</span>
+          </label>
+          <input id="time" type="range" min="0" max="1" step="0.002" value="0.8" />
+          <div class="scale" aria-hidden="true"><span>Dawn</span><span>Noon</span><span>Night</span></div>
+        </div>
+
+        <div class="control">
+          <div class="row">
+            <span>Wind</span>
+            <span class="value" id="wind-label">Gentle breeze</span>
+          </div>
+          <button id="gust" class="btn wide" type="button">Send a gust <kbd>G</kbd></button>
+        </div>
+
+        <div class="control">
+          <div class="row">
+            <span>Sapling</span>
+            <span class="value" id="planted-label">0 / 28 planted</span>
+          </div>
+          <div class="seg" id="species" role="group" aria-label="Sapling species">
+            <button type="button" data-species="pine" class="on" aria-pressed="true">Pine</button>
+            <button type="button" data-species="broadleaf" aria-pressed="false">Broadleaf</button>
+          </div>
+        </div>
+
+        <div class="control">
+          <div class="row">
+            <span>Quality</span>
+            <span class="value" id="quality-label">Auto · medium</span>
+          </div>
+          <div class="seg four" id="quality" role="group" aria-label="Quality preset">
+            <button type="button" data-quality="low" aria-pressed="false">Low</button>
+            <button type="button" data-quality="medium" aria-pressed="false">Medium</button>
+            <button type="button" data-quality="high" aria-pressed="false">High</button>
+            <button type="button" data-quality="auto" class="on" aria-pressed="true">Auto</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <p id="hint" class="hint">
+      <span id="hint-orbit">
+        Drag to look · Scroll to zoom · Click the ground to plant
+        <span class="hint-keys">· <kbd>V</kbd> walk · <kbd>G</kbd> gust · <kbd>P</kbd> species · <kbd>1</kbd>–<kbd>3</kbd> quality</span>
+      </span>
+      <span id="hint-walk">
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · Mouse look · <kbd>Shift</kbd> run · <kbd>E</kbd> or click plant
+        <span class="hint-keys">· <kbd>G</kbd> gust · <kbd>V</kbd> orbit view · <kbd>Esc</kbd> release mouse</span>
+      </span>
+    </p>
+
+    <div id="crosshair" class="crosshair" aria-hidden="true"></div>
+
+    <button id="lock-hint" class="lock-hint" type="button">
+      <strong>Click to look around</strong>
+      <span>WASD to walk · Shift to run · E or click to plant · V for orbit view</span>
+    </button>
+
+    <div id="touch-ui" class="touch-ui" aria-hidden="true">
+      <div id="joystick" class="joystick"><span id="joy-knob" class="joy-knob"></span></div>
+      <button id="touch-plant" class="btn touch-plant" type="button">Plant</button>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <div id="loading" class="loading">
+      <div class="loader">
+        <span class="leaf" aria-hidden="true"></span>
+        <span>Growing the forest…</span>
+      </div>
+    </div>
+
+    <noscript>
+      <div class="noscript">Elderwood needs JavaScript and WebGL to grow. Please enable JavaScript and reload.</div>
+    </noscript>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>

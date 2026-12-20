@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Three.js Worlds — Elderwood &amp; more</title>
+    <meta
+      name="description"
+      content="A small collection of hand-built Three.js worlds by Uzair Mughal. The first is Elderwood, a living forest glade with procedural light, wind and sound."
+    />
+    <meta name="theme-color" content="#0b1410" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314201a'/%3E%3Cpath d='M32 8 16 30h9L12 46h40L39 30h9z' fill='%236fbf6a'/%3E%3Crect x='29' y='44' width='6' height='12' rx='2' fill='%23b98a55'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        --ink: #f4efe1;
+        --muted: rgba(244, 239, 225, 0.66);
+        --line: rgba(255, 255, 255, 0.11);
+        --amber: #f7c27a;
+        --moss: #a6e58f;
+        --card: rgba(255, 255, 255, 0.035);
+        --sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Times New Roman', serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        background: #0b1410;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        background:
+          radial-gradient(900px 500px at 12% -8%, rgba(247, 170, 90, 0.16), transparent 62%),
+          radial-gradient(800px 520px at 96% 8%, rgba(96, 160, 120, 0.14), transparent 60%),
+          linear-gradient(180deg, #0d1a14 0%, #0a120e 100%);
+        background-attachment: fixed;
+        -webkit-font-smoothing: antialiased;
+      }
+      a {
+        color: inherit;
+      }
+      .wrap {
+        width: min(1160px, 100% - 40px);
+        margin: 0 auto;
+      }
+      header.hero {
+        padding: 64px 0 34px;
+      }
+      .eyebrow {
+        margin: 0 0 14px;
+        color: var(--amber);
+        font-size: 12px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0;
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: clamp(40px, 6.4vw, 68px);
+        line-height: 1.02;
+        letter-spacing: -0.01em;
+      }
+      .lede {
+        max-width: 620px;
+        margin: 18px 0 0;
+        color: var(--muted);
+        font-size: 16px;
+      }
+      .lede strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 22px;
+        padding-bottom: 28px;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: var(--card);
+        text-decoration: none;
+        transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+      }
+      a.card:hover,
+      a.card:focus-visible {
+        transform: translateY(-4px);
+        border-color: rgba(247, 194, 122, 0.5);
+        background: rgba(255, 255, 255, 0.055);
+        box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45);
+        outline: none;
+      }
+      .art {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        background: #0d1712;
+        border-bottom: 1px solid var(--line);
+      }
+      .art svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .card.live .art::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, transparent 55%, rgba(10, 20, 15, 0.55));
+        pointer-events: none;
+      }
+      .body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 10px;
+        padding: 20px 22px 22px;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .badge.live {
+        border: 1px solid rgba(166, 229, 143, 0.45);
+        background: rgba(166, 229, 143, 0.13);
+        color: var(--moss);
+      }
+      .badge.live::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--moss);
+        box-shadow: 0 0 8px var(--moss);
+      }
+      .badge.soon {
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--muted);
+      }
+      .tag {
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.04em;
+      }
+      h2 {
+        margin: 0;
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: 27px;
+        line-height: 1.1;
+      }
+      .body p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .go {
+        margin-top: auto;
+        padding-top: 8px;
+        color: var(--amber);
+        font-size: 13.5px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+      a.card:hover .go {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .card.soon {
+        opacity: 0.86;
+      }
+      .card.soon .art svg {
+        filter: saturate(0.82);
+      }
+      footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 22px 0 46px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+      }
+      footer a {
+        color: var(--ink);
+        text-decoration-color: rgba(247, 194, 122, 0.5);
+        text-underline-offset: 4px;
+      }
+      @media (max-width: 560px) {
+        header.hero {
+          padding-top: 44px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .card {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="hero">
+        <p class="eyebrow">uzairdeveloper223 / ThreeJS-Projects</p>
+        <h1>Three.js Worlds</h1>
+        <p class="lede">
+          Small hand-built places that run right in the browser — <strong>Three.js</strong>, procedural
+          textures, procedural sound, no build step. Each world is a single page; step in and look around.
+        </p>
+      </header>
+
+      <main class="grid">
+        <!-- ------------------------------------------------------- Elderwood -->
+        <a class="card live" href="./elderwood/" aria-label="Enter Elderwood">
+          <div class="art" aria-hidden="true">
+            <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="ew-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#2c3a76" />
+                  <stop offset="0.5" stop-color="#b8648a" />
+                  <stop offset="0.82" stop-color="#f59a5c" />
+                  <stop offset="1" stop-color="#ffc27a" />
+                </linearGradient>
+                <radialGradient id="ew-sun" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#fff3d0" />
+                  <stop offset="0.35" stop-color="#ffc572" stop-opacity="0.9" />
+                  <stop offset="1" stop-color="#ff9a4d" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="ew-ray" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#ffe2a8" stop-opacity="0.85" />
+                  <stop offset="1" stop-color="#ffe2a8" stop-opacity="0" />
+                </linearGradient>
+                <linearGradient id="ew-ground" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#2f5a34" />
+                  <stop offset="1" stop-color="#0f2116" />
+                </linearGradient>
+              </defs>
+              <rect width="320" height="180" fill="url(#ew-sky)" />
+              <circle cx="216" cy="92" r="58" fill="url(#ew-sun)" />
+              <polygon points="212,96 118,180 176,180" fill="url(#ew-ray)" opacity="0.55" />
+              <polygon points="222,96 214,180 268,180" fill="url(#ew-ray)" opacity="0.5" />
+              <polygon points="228,96 286,180 320,180" fill="url(#ew-ray)" opacity="0.35" />
+              <!-- far tree line -->
+              <path
+                d="M0 132 L14 108 L26 128 L40 96 L56 126 L70 104 L86 130 L100 112 L116 134 L132 116 L150 138 L168 122 L186 140 L204 128 L222 144 L242 130 L260 146 L280 128 L300 144 L320 120 L320 180 L0 180 Z"
+                fill="#1c3a2a"
+                opacity="0.85"
+              />
+              <!-- foreground pines -->
+              <path d="M34 180 L34 150 L20 168 L28 168 L14 180 Z" fill="#0e2018" />
+              <path d="M60 180 L60 96 L46 122 L54 122 L36 150 L48 150 L30 180 Z" fill="#11281c" />
+              <path d="M78 180 L78 118 L67 138 L73 138 L60 160 L70 160 L56 180 Z" fill="#0e2018" />
+              <path d="M262 180 L262 108 L248 132 L256 132 L240 158 L252 158 L236 180 Z" fill="#11281c" />
+              <path d="M292 180 L292 86 L276 114 L286 114 L268 146 L280 146 L260 180 Z" fill="#0d2017" />
+              <!-- ground -->
+              <path d="M0 152 Q80 140 160 150 T320 148 L320 180 L0 180 Z" fill="url(#ew-ground)" />
+              <ellipse cx="168" cy="168" rx="84" ry="9" fill="#e8b46e" opacity="0.16" />
+            </svg>
+          </div>
+          <div class="body">
+            <div class="meta">
+              <span class="badge live">Live</span>
+              <span class="tag">Forest · walk mode · golden hour → night</span>
+            </div>
+            <h2>Elderwood</h2>
+            <p>
+              Step into a living glade on foot: volumetric sun shafts, every tree a different model, wind gusts
+              that tear leaves loose, grass and ferns that bend aside as you pass, fireflies at dusk, a full
+              synthesised soundscape — and saplings you can plant with a click.
+            </p>
+            <span class="go">Enter the glade →</span>
+          </div>
+        </a>
+
+        <!-- ----------------------------------------------------- Alpine Vale -->
+        <article class="card soon" aria-label="Alpine Vale, in the workshop">
+          <div class="art" aria-hidden="true">
+            <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="av-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#2f6fb8" />
+                  <stop offset="0.7" stop-color="#a9d4ef" />
+                  <stop offset="1" stop-color="#dcecf2" />
+                </linearGradient>
+                <linearGradient id="av-lake" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#1f8a86" />
+                  <stop offset="1" stop-color="#0d4a55" />
+                </linearGradient>
+              </defs>
+              <rect width="320" height="180" fill="url(#av-sky)" />
+              <circle cx="252" cy="42" r="16" fill="#fff6d8" opacity="0.9" />
+              <path d="M0 118 L48 62 L74 88 L112 34 L150 84 L176 58 L220 112 L250 78 L286 108 L320 82 L320 140 L0 140 Z" fill="#5f7f9a" />
+              <path d="M112 34 L132 62 L120 58 L112 68 L102 56 L92 62 Z" fill="#f4f8fb" />
+              <path d="M48 62 L64 82 L54 78 L48 86 L40 76 L32 82 Z" fill="#e7f0f6" />
+              <path d="M250 78 L266 98 L256 94 L250 102 L242 92 L234 98 Z" fill="#eef4f8" />
+              <path d="M0 122 L36 104 L72 118 L112 96 L150 120 L188 100 L232 124 L276 106 L320 126 L320 150 L0 150 Z" fill="#2f5d46" />
+              <ellipse cx="160" cy="142" rx="130" ry="22" fill="url(#av-lake)" />
+              <path d="M126 140 Q160 132 200 142" stroke="#bfe8e2" stroke-width="2" fill="none" opacity="0.6" />
+              <path d="M36 180 L36 128 L26 146 L31 146 L22 162 L29 162 L18 180 Z" fill="#14352a" />
+              <path d="M56 180 L56 142 L48 156 L52 156 L44 168 L50 168 L40 180 Z" fill="#183d2f" />
+              <path d="M280 180 L280 122 L268 142 L274 142 L262 160 L270 160 L258 180 Z" fill="#14352a" />
+              <path d="M300 180 L300 136 L291 150 L296 150 L286 166 L293 166 L282 180 Z" fill="#183d2f" />
+            </svg>
+          </div>
+          <div class="body">
+            <div class="meta">
+              <span class="badge soon">In the workshop</span>
+              <span class="tag">Mountains · lake · waterfall</span>
+            </div>
+            <h2>Alpine Vale</h2>
+            <p>Snow-lit peaks over an emerald lake, a river fed by a waterfall and mist that catches the morning sun.</p>
+          </div>
+        </article>
+
+        <!-- --------------------------------------------------- Crystal Hollow -->
+        <article class="card soon" aria-label="Crystal Hollow, in the workshop">
+          <div class="art" aria-hidden="true">
+            <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="ch-bg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#140b2e" />
+                  <stop offset="0.6" stop-color="#2b1a56" />
+                  <stop offset="1" stop-color="#0e0a24" />
+                </linearGradient>
+                <radialGradient id="ch-glow" cx="0.5" cy="0.55" r="0.5">
+                  <stop offset="0" stop-color="#8be9ff" stop-opacity="0.55" />
+                  <stop offset="0.6" stop-color="#8b6bff" stop-opacity="0.16" />
+                  <stop offset="1" stop-color="#8b6bff" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="ch-c1" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0" stop-color="#3b2a8a" />
+                  <stop offset="1" stop-color="#9df1ff" />
+                </linearGradient>
+                <linearGradient id="ch-c2" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0" stop-color="#6a2a9a" />
+                  <stop offset="1" stop-color="#ff9be8" />
+                </linearGradient>
+              </defs>
+              <rect width="320" height="180" fill="url(#ch-bg)" />
+              <circle cx="70" cy="34" r="1.6" fill="#cfe6ff" opacity="0.8" />
+              <circle cx="140" cy="22" r="1.2" fill="#cfe6ff" opacity="0.6" />
+              <circle cx="236" cy="30" r="1.8" fill="#cfe6ff" opacity="0.75" />
+              <circle cx="290" cy="58" r="1.2" fill="#cfe6ff" opacity="0.55" />
+              <circle cx="182" cy="52" r="1.3" fill="#cfe6ff" opacity="0.6" />
+              <ellipse cx="164" cy="124" rx="132" ry="62" fill="url(#ch-glow)" />
+              <path d="M0 180 L0 126 Q70 104 150 122 T320 118 L320 180 Z" fill="#150f33" />
+              <polygon points="58,150 84,58 112,74 128,150" fill="url(#ch-c1)" opacity="0.92" />
+              <polygon points="84,58 96,150 128,150 112,74" fill="#1b1452" opacity="0.45" />
+              <polygon points="138,152 158,92 182,108 198,152" fill="url(#ch-c2)" opacity="0.9" />
+              <polygon points="158,92 168,152 198,152 182,108" fill="#221452" opacity="0.45" />
+              <polygon points="204,152 224,70 248,86 262,152" fill="url(#ch-c1)" opacity="0.95" />
+              <polygon points="224,70 236,152 262,152 248,86" fill="#1b1452" opacity="0.4" />
+              <polygon points="256,152 272,108 290,118 302,152" fill="url(#ch-c2)" opacity="0.85" />
+              <polygon points="12,156 26,104 44,116 58,156" fill="url(#ch-c2)" opacity="0.8" />
+              <ellipse cx="160" cy="158" rx="120" ry="7" fill="#8be9ff" opacity="0.1" />
+            </svg>
+          </div>
+          <div class="body">
+            <div class="meta">
+              <span class="badge soon">In the workshop</span>
+              <span class="tag">Cave · glowing minerals</span>
+            </div>
+            <h2>Crystal Hollow</h2>
+            <p>A cavern of luminous crystal spires, drifting spores and water that remembers every colour it touches.</p>
+          </div>
+        </article>
+
+        <!-- ---------------------------------------------------- Sakura Drift -->
+        <article class="card soon" aria-label="Sakura Drift, in the workshop">
+          <div class="art" aria-hidden="true">
+            <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="sd-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#6d5ba6" />
+                  <stop offset="0.55" stop-color="#f0a5b8" />
+                  <stop offset="1" stop-color="#ffe1c4" />
+                </linearGradient>
+                <linearGradient id="sd-hill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#5c7a52" />
+                  <stop offset="1" stop-color="#253b2c" />
+                </linearGradient>
+              </defs>
+              <rect width="320" height="180" fill="url(#sd-sky)" />
+              <circle cx="244" cy="64" r="24" fill="#fff0d6" opacity="0.75" />
+              <path d="M0 142 Q60 120 130 136 T260 130 T320 138 L320 180 L0 180 Z" fill="url(#sd-hill)" />
+              <!-- trunk and canopy -->
+              <path d="M108 180 C112 140 104 116 88 96 C104 104 116 112 122 124 C126 104 140 88 160 78 C148 94 142 108 142 126 C154 116 170 112 186 114 C168 122 156 134 152 152 C150 164 152 172 154 180 Z" fill="#3a2a2e" />
+              <g fill="#ffc3d2">
+                <circle cx="84" cy="86" r="30" />
+                <circle cx="124" cy="64" r="34" />
+                <circle cx="168" cy="72" r="30" />
+                <circle cx="198" cy="96" r="22" />
+                <circle cx="62" cy="110" r="20" />
+              </g>
+              <g fill="#ffe1e9" opacity="0.85">
+                <circle cx="110" cy="52" r="16" />
+                <circle cx="150" cy="58" r="14" />
+                <circle cx="76" cy="76" r="12" />
+              </g>
+              <g fill="#ffd3de">
+                <ellipse cx="206" cy="44" rx="3.4" ry="2" transform="rotate(-24 206 44)" />
+                <ellipse cx="232" cy="96" rx="3.2" ry="1.9" transform="rotate(18 232 96)" />
+                <ellipse cx="56" cy="150" rx="3.4" ry="2" transform="rotate(30 56 150)" />
+                <ellipse cx="180" cy="122" rx="3" ry="1.8" transform="rotate(-12 180 122)" />
+                <ellipse cx="268" cy="140" rx="3.2" ry="1.9" transform="rotate(10 268 140)" />
+                <ellipse cx="30" cy="62" rx="3" ry="1.8" transform="rotate(40 30 62)" />
+                <ellipse cx="286" cy="36" rx="3.2" ry="1.9" transform="rotate(-30 286 36)" />
+              </g>
+            </svg>
+          </div>
+          <div class="body">
+            <div class="meta">
+              <span class="badge soon">In the workshop</span>
+              <span class="tag">Blossom · drifting petals</span>
+            </div>
+            <h2>Sakura Drift</h2>
+            <p>A hillside of cherry trees at dusk, petals riding the wind down to a lantern-lit stream.</p>
+          </div>
+        </article>
+
+        <!-- ------------------------------------------------------- Borealis -->
+        <article class="card soon" aria-label="Borealis, in the workshop">
+          <div class="art" aria-hidden="true">
+            <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="bo-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#050b1d" />
+                  <stop offset="0.65" stop-color="#0d2440" />
+                  <stop offset="1" stop-color="#14384d" />
+                </linearGradient>
+                <linearGradient id="bo-aur1" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#7dffc4" stop-opacity="0" />
+                  <stop offset="0.5" stop-color="#7dffc4" stop-opacity="0.85" />
+                  <stop offset="1" stop-color="#5ad7ff" stop-opacity="0" />
+                </linearGradient>
+                <linearGradient id="bo-aur2" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#b08bff" stop-opacity="0" />
+                  <stop offset="0.5" stop-color="#9b8bff" stop-opacity="0.6" />
+                  <stop offset="1" stop-color="#5ad7ff" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <rect width="320" height="180" fill="url(#bo-sky)" />
+              <g fill="#dce9ff">
+                <circle cx="28" cy="26" r="1.3" opacity="0.8" />
+                <circle cx="74" cy="48" r="1" opacity="0.6" />
+                <circle cx="122" cy="20" r="1.5" opacity="0.85" />
+                <circle cx="170" cy="38" r="1" opacity="0.6" />
+                <circle cx="214" cy="16" r="1.3" opacity="0.75" />
+                <circle cx="262" cy="44" r="1.1" opacity="0.65" />
+                <circle cx="296" cy="22" r="1.5" opacity="0.8" />
+                <circle cx="140" cy="66" r="0.9" opacity="0.5" />
+                <circle cx="246" cy="70" r="0.9" opacity="0.5" />
+              </g>
+              <path d="M-10 96 C40 34 86 118 138 60 C182 14 214 84 262 44 C290 22 320 62 332 50 L332 80 C300 96 280 62 256 76 C214 104 184 48 140 92 C92 138 44 66 -10 116 Z" fill="url(#bo-aur1)" />
+              <path d="M20 120 C70 70 110 128 158 84 C198 48 228 104 272 72 C296 56 316 80 330 74 L330 96 C306 112 284 86 268 98 C232 122 200 76 162 110 C118 148 78 100 20 136 Z" fill="url(#bo-aur2)" opacity="0.8" />
+              <path d="M0 150 Q70 132 140 146 T280 140 T320 146 L320 180 L0 180 Z" fill="#0b1c26" />
+              <path d="M0 166 Q90 150 180 162 T320 158 L320 180 L0 180 Z" fill="#c7dbe8" opacity="0.8" />
+              <path d="M44 166 L44 140 L38 152 L41 152 L34 162 L39 162 L32 172 Z" fill="#08151d" />
+              <path d="M282 164 L282 136 L275 150 L279 150 L270 162 L276 162 L268 172 Z" fill="#08151d" />
+            </svg>
+          </div>
+          <div class="body">
+            <div class="meta">
+              <span class="badge soon">In the workshop</span>
+              <span class="tag">Arctic night · aurora</span>
+            </div>
+            <h2>Borealis</h2>
+            <p>An arctic lake under a shifting aurora, with snow-laden pines and a fire to keep the cold out.</p>
+          </div>
+        </article>
+
+        <!-- --------------------------------------------------- Dune Requiem -->
+        <article class="card soon" aria-label="Dune Requiem, in the workshop">
+          <div class="art" aria-hidden="true">
+            <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="dr-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#3b1e4e" />
+                  <stop offset="0.45" stop-color="#b4475a" />
+                  <stop offset="0.8" stop-color="#f08a4b" />
+                  <stop offset="1" stop-color="#ffca7a" />
+                </linearGradient>
+                <linearGradient id="dr-d1" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#e9a45e" />
+                  <stop offset="1" stop-color="#9c5a35" />
+                </linearGradient>
+                <linearGradient id="dr-d2" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#c57a45" />
+                  <stop offset="1" stop-color="#6b3a2a" />
+                </linearGradient>
+                <linearGradient id="dr-d3" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#8a4b36" />
+                  <stop offset="1" stop-color="#3c2030" />
+                </linearGradient>
+              </defs>
+              <rect width="320" height="180" fill="url(#dr-sky)" />
+              <circle cx="160" cy="104" r="38" fill="#ffe0a0" opacity="0.55" />
+              <circle cx="160" cy="104" r="24" fill="#fff0c4" />
+              <path d="M0 122 Q60 100 120 116 T230 108 T320 120 L320 180 L0 180 Z" fill="url(#dr-d1)" />
+              <path d="M0 136 Q70 112 140 132 T260 124 T320 132 L320 180 L0 180 Z" fill="url(#dr-d2)" />
+              <path d="M0 154 Q80 128 164 150 T320 144 L320 180 L0 180 Z" fill="url(#dr-d3)" />
+              <!-- ruined arch -->
+              <path d="M232 144 L232 104 Q232 82 254 82 Q276 82 276 104 L276 144" stroke="#3a1f2b" stroke-width="7" fill="none" stroke-linecap="round" />
+              <path d="M232 110 L252 101" stroke="#3a1f2b" stroke-width="4" fill="none" />
+              <path d="M262 142 L262 118" stroke="#3a1f2b" stroke-width="4" fill="none" />
+              <path d="M232 144 Q254 150 276 144" stroke="#3a1f2b" stroke-width="0" fill="none" />
+            </svg>
+          </div>
+          <div class="body">
+            <div class="meta">
+              <span class="badge soon">In the workshop</span>
+              <span class="tag">Desert · ruins at sunset</span>
+            </div>
+            <h2>Dune Requiem</h2>
+            <p>Wind-sculpted dunes rolling toward half-buried ruins, with sand streaming off the ridges in the last light.</p>
+          </div>
+        </article>
+      </main>
+
+      <footer>
+        <span>Built by Uzair Mughal · <a href="https://github.com/uzairdeveloper223/ThreeJS-Projects">source on GitHub</a></span>
+        <span>Elderwood is live now — more worlds are on the way.</span>
+      </footer>
+    </div>
+  </body>
+</html>
